@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { monthLabel, shiftMonth } from "@/lib/engine";
-import { generateMonth, regenerateGroup, updateGroup, toggleAbsent, moveMember, toggleUnavailable } from "@/lib/actions";
+import { generateMonth, regenerateGroup, updateGroup, setAttendance, moveMember, toggleUnavailable } from "@/lib/actions";
 
 const first = (n) => String(n).split(" ")[0];
+const ATT = { present: "Présent", absent: "Absent", excuse: "Excusé" };
 const STATUS = { prevu: "Prévu", realise: "Réalisé", annule: "Annulé" };
 
 function invite(group, tl, members, month) {
@@ -73,7 +74,7 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
         <p className="hint">{canEdit ? "Aucun groupe pour ce mois. Clique sur « Générer les groupes »." : "Les groupes de ce mois ne sont pas encore tirés."}</p>
       ) : (
         <div className="cards">
-          {md.groups.map((g) => {
+          {md.groups.map((g, gi) => {
             const tl = byId(g.tl); if (!tl) return null;
             const mine = myTl === g.tl;
             const canRegen = (canEdit || mine) && g.status !== "realise";
@@ -84,21 +85,27 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
                   <span className="pill tl">Team leader</span>
                 </div>
                 <ul className="list">
-                  {g.members.map((id) => { const m = byId(id); if (!m) return null; const abs = g.absent.includes(id); return (
-                    <li key={id} className={abs ? "absent" : ""}>
+                  {g.members.map((id) => { const m = byId(id); if (!m) return null; const att = g.attendance?.[id] || "prevu"; const prev = md.groups[gi - 1], next = md.groups[gi + 1]; return (
+                    <li key={id} className={att === "absent" || att === "excuse" ? "absent" : ""}>
                       <span><span className="nm">{m.name}</span><small>{m.job}</small></span>
                       {canEdit ? (
-                        <span style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                          <form action={toggleAbsent.bind(null, club.id, g.id, id)}><input type="hidden" name="back" value={back} />
-                            <button className="btn small" type="submit">{abs ? "Présent" : "Absent"}</button></form>
-                          <form action={moveMember.bind(null, club.id, id)}><input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
-                            <select name="target" defaultValue={g.id} aria-label={"Déplacer " + m.name}>
-                              {md.groups.map((o) => <option key={o.id} value={o.id}>{first(byId(o.tl)?.name || "")}</option>)}
-                              <option value="pool">Non convoqué</option>
-                            </select>
-                            <button className="btn small" type="submit">Déplacer</button></form>
+                        <span className="rowtools">
+                          <span className="seg" role="group" aria-label={"Présence de " + m.name}>
+                            {Object.entries(ATT).map(([k, label]) => (
+                              <form key={k} action={setAttendance.bind(null, club.id, g.id, id)}>
+                                <input type="hidden" name="back" value={back} /><input type="hidden" name="value" value={att === k ? "prevu" : k} />
+                                <button type="submit" className={"segbtn " + k + (att === k ? " on" : "")} aria-pressed={att === k}>{label}</button></form>
+                            ))}
+                          </span>
+                          <span className="arrows">
+                            {[["up", prev, "↑", "Passer dans le groupe précédent"], ["down", next, "↓", "Passer dans le groupe suivant"]].map(([k, tgt, sym, lab]) => (
+                              <form key={k} action={moveMember.bind(null, club.id, id)}><input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
+                                <input type="hidden" name="target" value={tgt ? tgt.id : g.id} />
+                                <button type="submit" className="arrowbtn" disabled={!tgt} aria-label={lab + " (" + m.name + ")"} title={tgt ? lab + " : " + first(byId(tgt.tl)?.name || "") : ""}>{sym}</button></form>
+                            ))}
+                          </span>
                         </span>
-                      ) : abs ? <span className="pill cancel">Absent</span> : null}
+                      ) : att !== "prevu" ? <span className={"pill " + (att === "present" ? "done" : "cancel")}>{ATT[att]}</span> : null}
                     </li>); })}
                   {!g.members.length ? <li><span className="sub">Aucun membre dans ce groupe</span></li> : null}
                 </ul>

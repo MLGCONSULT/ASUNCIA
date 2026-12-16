@@ -146,9 +146,12 @@ export async function updateGroup(clubId, groupId, fd) {
   await q("UPDATE groups SET date=$1, place=$2, status=$3 WHERE id=$4", [date, str(fd.get("place")).slice(0, 200), status, groupId]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
 }
-export async function toggleAbsent(clubId, groupId, memberId, fd) {
+export async function setAttendance(clubId, groupId, memberId, fd) {
   await assertAccess(clubId, "write"); await groupOf(clubId, groupId);
-  await q("UPDATE group_members SET absent = NOT absent WHERE group_id=$1 AND member_id=$2", [groupId, memberId]);
+  const v = str(fd.get("value"));
+  if (!["prevu", "present", "absent", "excuse"].includes(v)) throw new Error("Valeur invalide");
+  // absent et excusé ne comptent pas comme une rencontre (colonne absent lue par le moteur)
+  await q("UPDATE group_members SET attendance=$1, absent=$2 WHERE group_id=$3 AND member_id=$4", [v, v === "absent" || v === "excuse", groupId, memberId]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
 }
 export async function moveMember(clubId, memberId, fd) {
