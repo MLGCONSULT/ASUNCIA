@@ -46,7 +46,7 @@ async function ensureAnimateur(run, clubId, memberId, name, r, previousRole) {
 
 // rows : lignes du CRM pour ce club. Exportée pour les tests.
 export async function applyRows(clubId, rows, run) {
-  const existing = (await run("SELECT id, name, job, active, crm_id, crm_status, club_role FROM members WHERE club_id=$1", [clubId])).rows;
+  const existing = (await run("SELECT id, name, job, active, crm_id, crm_status, club_role, club_role_manual FROM members WHERE club_id=$1", [clubId])).rows;
   const linkedCount = existing.filter((m) => m.crm_id).length;
   if (!rows.length && linkedCount) throw new Error("Le CRM ne renvoie aucun membre pour ce club : synchronisation annulée par sécurité.");
   const res = { added: 0, updated: 0, deactivated: 0, linked: 0, animateurs: 0 };
@@ -66,7 +66,7 @@ export async function applyRows(clubId, rows, run) {
     if (!live(r.status) && (m.crm_status !== r.status || !wasLinked)) active = false;
     else if (live(r.status) && wasLinked && m.crm_status !== r.status) active = true;
     const job = m.job || tidy(r.societe);
-    const role = r.club_role || null;
+    const role = m.club_role_manual ? (m.club_role || null) : (r.club_role || null);
     const changed = !wasLinked || name !== m.name || job !== m.job || active !== m.active || r.status !== m.crm_status || role !== (m.club_role || null);
     if (changed) {
       await run("UPDATE members SET name=$1, job=$2, active=$3, crm_id=$4, crm_status=$5, club_role=$6, email=$7 WHERE id=$8", [name, job, active, r.id, r.status, role, r.email || null, m.id]);

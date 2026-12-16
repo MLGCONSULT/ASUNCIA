@@ -39,6 +39,7 @@ ALTER TABLE members ADD COLUMN IF NOT EXISTS crm_id uuid;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS crm_status text;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS club_role text;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS club_role_manual boolean NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX IF NOT EXISTS members_club_crm ON members(club_id, crm_id) WHERE crm_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS app_state (key text PRIMARY KEY, value text NOT NULL);
 `;

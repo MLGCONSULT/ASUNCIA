@@ -1,4 +1,4 @@
-import { addMember, bulkAddMembers, setMemberFlag, removeMember, inviteTlFromMember, syncClubNow, linkCrmClub } from "@/lib/actions";
+import { addMember, bulkAddMembers, setMemberFlag, removeMember, setClubRole, inviteTlFromMember, syncClubNow, linkCrmClub } from "@/lib/actions";
 const ROLE = { animateur: "Animateur", co_animateur: "Co-animateur", animation: "Animation" };
 export default function MembersTab({ data, access = [], canEdit, back, isSuper, crmClubs }) {
   const { club, members } = data;
@@ -67,6 +67,18 @@ export default function MembersTab({ data, access = [], canEdit, back, isSuper, 
                   <form action={removeMember.bind(null, club.id, m.id)}><input type="hidden" name="back" value={back} />
                     <button className="btn small danger" type="submit">Confirmer la suppression</button></form></details>
               </div>
+            ) : null}
+            {isSuper ? (
+              <form action={setClubRole.bind(null, club.id, m.id)} className="settings">
+                <input type="hidden" name="back" value={back} />
+                <label className="field" htmlFor={"cr" + m.id}><span>Rôle dans le club</span>
+                  <select id={"cr" + m.id} name="club_role" defaultValue={m.club_role === "animateur" || m.club_role === "co_animateur" ? m.club_role : ""}>
+                    <option value="">{m.club_role === "animation" ? "À préciser (animation)" : "Membre"}</option>
+                    <option value="animateur">Animateur</option>
+                    <option value="co_animateur">Co-animateur</option>
+                  </select></label>
+                <button className="btn" type="submit">Enregistrer</button>
+              </form>
             ) : null}
             {canEdit && m.tl && m.active ? (() => {
               const acc = access.find((a) => a.role === "tl" && a.member_id === m.id);
