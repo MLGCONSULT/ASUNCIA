@@ -1,5 +1,6 @@
-import { addMember, bulkAddMembers, setMemberFlag, removeMember, syncClubNow, linkCrmClub } from "@/lib/actions";
-export default function MembersTab({ data, canEdit, back, isSuper, crmClubs }) {
+import { addMember, bulkAddMembers, setMemberFlag, removeMember, inviteTlFromMember, syncClubNow, linkCrmClub } from "@/lib/actions";
+const ROLE = { animateur: "Animateur", co_animateur: "Co-animateur", animation: "Animation" };
+export default function MembersTab({ data, access = [], canEdit, back, isSuper, crmClubs }) {
   const { club, members } = data;
   const tlCount = members.filter((m) => m.active && m.tl).length;
   return (
@@ -53,7 +54,7 @@ export default function MembersTab({ data, canEdit, back, isSuper, crmClubs }) {
         {members.map((m) => (
           <div className="rowcard" key={m.id}>
             <div className="rc-main">
-              <div><strong>{m.name}</strong>{m.tl ? <> <span className="pill tl">TL</span></> : null}{!m.active ? <> <span className="pill cancel">Inactif</span></> : null}</div>
+              <div><strong>{m.name}</strong>{m.tl ? <> <span className="pill tl">TL</span></> : null}{m.club_role ? <> <span className="pill done">{ROLE[m.club_role]}</span></> : null}{!m.active ? <> <span className="pill cancel">Inactif</span></> : null}</div>
               <div className="sub">{m.job || "—"}</div>
             </div>
             {canEdit ? (
@@ -67,6 +68,16 @@ export default function MembersTab({ data, canEdit, back, isSuper, crmClubs }) {
                     <button className="btn small danger" type="submit">Confirmer la suppression</button></form></details>
               </div>
             ) : null}
+            {canEdit && m.tl && m.active ? (() => {
+              const acc = access.find((a) => a.role === "tl" && a.member_id === m.id);
+              if (acc) return <div className="sub">{acc.pending ? "Accès créé · invitation en attente (lien dans l'onglet Accès)" : "Accès actif"}</div>;
+              return (
+                <form action={inviteTlFromMember.bind(null, club.id, m.id)} className="settings">
+                  <input type="hidden" name="back" value={back} />
+                  <label className="field" htmlFor={"te" + m.id}><span>Email du team leader</span><input id={"te" + m.id} name="email" type="email" required /></label>
+                  <button className="btn" type="submit">Donner l'accès</button>
+                </form>);
+            })() : null}
           </div>
         ))}
       </div>

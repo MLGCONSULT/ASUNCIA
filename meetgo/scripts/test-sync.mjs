@@ -43,6 +43,16 @@ r = await applyRows(club, [rows1[0], rows1[1], rows1[2]], run);
 assert.equal((await run("SELECT active FROM members WHERE club_id=$1 AND name='Eric Delaplace'", [club])).rows[0].active, true);
 // Sécurité : un CRM vide ne désactive personne
 await assert.rejects(() => applyRows(club, [], run), /annulée par sécurité/);
+// Animateurs : accès admin créé une seule fois, jamais recréé après retrait manuel
+const aniRows = [{ id: id(1), prenom: "Isabelle", nom: "PATOUT", societe: "AIA", status: "actif", email: "anim@test.fr", club_role: "animateur" },
+  { id: id(2), prenom: "Cyril", nom: "PRÉVOT", societe: "X", status: "actif", email: "co@test.fr", club_role: "co_animateur" }];
+r = await applyRows(club, aniRows, run); assert.equal(r.animateurs, 2);
+let us = (await run("SELECT email, role FROM users WHERE club_id=$1 ORDER BY email", [club])).rows;
+assert.deepEqual(us.map((u) => u.role), ["admin", "admin"]);
+await run("DELETE FROM users WHERE club_id=$1", [club]);
+r = await applyRows(club, aniRows, run); assert.equal(r.animateurs, 0);
+assert.equal((await run("SELECT count(*)::int n FROM users WHERE club_id=$1", [club])).rows[0].n, 0);
+assert.equal((await run("SELECT club_role FROM members WHERE crm_id=$1", [id(2)])).rows[0].club_role, "co_animateur");
 await run("DELETE FROM clubs WHERE id=$1", [club]);
-await pool.end();
 console.log("synchro OK");
+await pool.end();

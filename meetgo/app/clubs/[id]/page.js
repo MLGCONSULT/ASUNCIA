@@ -1,3 +1,4 @@
+import { q } from "@/lib/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireUser, canAccessClub, canWrite } from "@/lib/auth";
@@ -26,6 +27,8 @@ export default async function ClubPage({ params, searchParams }) {
   const keys = Object.keys(data.months).sort();
   const month = /^\d{4}-\d{2}$/.test(searchParams.m || "") ? searchParams.m : keys.length ? keys[keys.length - 1] : nextMonthKey();
   let crmClubs = [];
+  let access = [];
+  if (tab === "membres" && edit) access = (await q("SELECT member_id, role, invite_token IS NOT NULL AS pending FROM users WHERE club_id=$1 AND member_id IS NOT NULL", [id])).rows;
   if (tab === "membres" && user.role === "super") { try { crmClubs = await listCrmClubs(); } catch { crmClubs = []; } }
   const back = `/clubs/${id}?tab=${tab}` + (tab === "groupes" ? `&m=${month}` : "");
   return (
@@ -35,7 +38,7 @@ export default async function ClubPage({ params, searchParams }) {
       {searchParams.err ? <div className="alert" role="alert">{searchParams.err}</div> : null}
       {searchParams.ok ? <div className="alert" role="status">{searchParams.ok}</div> : null}
       {tab === "groupes" ? <GroupsTab user={user} data={data} month={month} canEdit={edit} back={back} /> : null}
-      {tab === "membres" ? <MembersTab data={data} canEdit={edit} back={back} isSuper={user.role === "super"} crmClubs={crmClubs} /> : null}
+      {tab === "membres" ? <MembersTab data={data} access={access} canEdit={edit} back={back} isSuper={user.role === "super"} crmClubs={crmClubs} /> : null}
       {tab === "couverture" ? <CoverageTab data={data} /> : null}
       {tab === "acces" && edit ? <AccessTab user={user} data={data} back={back} /> : null}
       <BottomNav tabs={tabs} current={tab} hrefFor={(k) => `/clubs/${id}?tab=${k}` + (k === "groupes" ? `&m=${month}` : "")} />

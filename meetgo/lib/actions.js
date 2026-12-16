@@ -190,6 +190,18 @@ export async function inviteUser(clubId, fd) {
   await q("INSERT INTO users(email, name, role, club_id, member_id, invite_token) VALUES($1,$2,$3,$4,$5,$6)", [email, name, role, clubId, memberId, token]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
 }
+// Depuis la fiche d'un membre : crée l'accès « team leader » lié à ce membre.
+export async function inviteTlFromMember(clubId, memberId, fd) {
+  await assertAccess(clubId, "write");
+  const email = str(fd.get("email")).toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return fail(fd, "Email invalide");
+  const m = (await q("SELECT id, name FROM members WHERE id=$1 AND club_id=$2 AND is_tl", [memberId, clubId])).rows[0];
+  if (!m) return fail(fd, "Ce membre n'est pas team leader");
+  if ((await q("SELECT 1 FROM users WHERE email=$1", [email])).rows[0]) return fail(fd, "Cet email a déjà un accès");
+  if ((await q("SELECT 1 FROM users WHERE member_id=$1 AND role='tl'", [memberId])).rows[0]) return fail(fd, "Ce team leader a déjà un accès");
+  await q("INSERT INTO users(email, name, role, club_id, member_id, invite_token) VALUES($1,$2,'tl',$3,$4,$5)", [email, m.name, clubId, memberId, crypto.randomBytes(24).toString("hex")]);
+  revalidatePath("/clubs/" + clubId); redirect(back(fd, "ok=" + encodeURIComponent("Invitation créée : lien dans l'onglet Accès")));
+}
 export async function revokeUser(clubId, userId, fd) {
   const me = await assertAccess(clubId, "write");
   const t = (await q("SELECT role FROM users WHERE id=$1 AND club_id=$2", [userId, clubId])).rows[0];
