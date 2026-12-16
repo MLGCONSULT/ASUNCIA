@@ -4,9 +4,13 @@ const ROLE = { super: "Super administrateur", admin: "Animateur", tl: "Team lead
 export default function Header({ user, title, subtitle }) {
   return (
     <header className="top">
-      <div>
-        <h1><Link href="/" style={{ color: "inherit", textDecoration: "none" }}>{title}</Link></h1>
-        {subtitle ? <p>{subtitle}</p> : null}
+      <div className="brand">
+        <Link href="/" aria-label="Accueil"><img src="/koos-logo.webp" alt="KOOS" /></Link>
+        <div>
+          <div className="eyebrow">Meet &amp; Go</div>
+          <h1>{title}</h1>
+          {subtitle ? <p className="sub" style={{ margin: "2px 0 0" }}>{subtitle}</p> : null}
+        </div>
       </div>
       <div className="who">
         <span>{user.name || user.email} · {ROLE[user.role]}</span>

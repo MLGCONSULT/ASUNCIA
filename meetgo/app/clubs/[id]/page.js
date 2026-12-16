@@ -25,7 +25,7 @@ export default async function ClubPage({ params, searchParams }) {
   const back = `/clubs/${id}?tab=${tab}` + (tab === "groupes" ? `&m=${month}` : "");
   return (
     <main className="wrap">
-      <Header user={user} title={data.club.name} subtitle="Meet and Go · groupes de rencontre mensuels" />
+      <Header user={user} title={data.club.name} subtitle="Groupes de rencontre mensuels" />
       {user.role === "super" ? <p className="sub" style={{ margin: "0 0 8px" }}><Link href="/">← Tous les clubs</Link></p> : null}
       <nav className="tabs" aria-label="Sections">
         {tabs.map(([k, label]) => <Link key={k} href={`/clubs/${id}?tab=${k}` + (k === "groupes" ? `&m=${month}` : "")} aria-current={k === tab ? "page" : undefined}>{label}</Link>)}

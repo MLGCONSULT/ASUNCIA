@@ -3,11 +3,12 @@ import { acceptInvite } from "@/lib/actions";
 export const dynamic = "force-dynamic";
 export default async function InvitePage({ params, searchParams }) {
   const u = (await q("SELECT email, name, role FROM users WHERE invite_token=$1", [params.token])).rows[0];
-  if (!u) return <main className="wrap"><div className="login"><div className="card"><h1>Lien expiré</h1><p className="sub">Ce lien d'invitation est invalide ou déjà utilisé. Demande-en un nouveau à ton animateur.</p><a className="btn" href="/login">Aller à la connexion</a></div></div></main>;
+  if (!u) return <main className="wrap"><div className="login"><img className="logo" src="/koos-logo.webp" alt="KOOS" /><div className="card"><h1>Lien expiré</h1><p className="sub">Ce lien d'invitation est invalide ou déjà utilisé. Demande-en un nouveau à ton animateur.</p><a className="btn" href="/login">Aller à la connexion</a></div></div></main>;
   const action = acceptInvite.bind(null, params.token);
   return (
     <main className="wrap">
       <div className="login">
+        <img className="logo" src="/koos-logo.webp" alt="KOOS" />
         <div><h1>Bienvenue{u.name ? " " + u.name.split(" ")[0] : ""}</h1><p className="sub">Choisis ton mot de passe pour {u.email}.</p></div>
         <form action={action} className="card">
           {searchParams.err ? <div className="alert" role="alert">{searchParams.err}</div> : null}

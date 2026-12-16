@@ -18,11 +18,11 @@ export default async function Home({ searchParams }) {
     FROM clubs c ORDER BY c.name`)).rows;
   return (
     <main className="wrap">
-      <Header user={user} title="Meet and Go KOOS" subtitle="Vue départementale · tous les clubs" />
+      <Header user={user} title="Tous les clubs" subtitle="Vue départementale" />
       {searchParams.err ? <div className="alert" role="alert">{searchParams.err}</div> : null}
       <div className="cards">
         {clubs.map((c) => (
-          <Link key={c.id} href={"/clubs/" + c.id} className="card" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link key={c.id} href={"/clubs/" + c.id} className="card clubcard">
             <div className="card-head"><h3>{c.name}</h3></div>
             <div className="sub">{c.members} membres · {c.tls} team leaders</div>
             <div className="sub">{c.done} meet and go réalisés</div>

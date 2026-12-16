@@ -7,7 +7,8 @@ export default async function LoginPage({ searchParams }) {
   return (
     <main className="wrap">
       <div className="login">
-        <div><h1>Meet and Go KOOS</h1><p className="sub">Connecte-toi pour accéder à ton club.</p></div>
+        <img className="logo" src="/koos-logo.webp" alt="KOOS" />
+        <div><h1>Meet &amp; Go</h1><p className="sub">Connecte-toi pour accéder à ton club.</p></div>
         <form action={login} className="card">
           {searchParams.err ? <div className="alert" role="alert">{searchParams.err}</div> : null}
           <label className="field" htmlFor="email"><span>Email</span><input id="email" name="email" type="email" autoComplete="email" required /></label>
