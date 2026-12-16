@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { monthLabel, shiftMonth } from "@/lib/engine";
+import { monthLabel, shiftMonth, hourLabel } from "@/lib/engine";
 import { generateMonth, generatePeriod, regenerateGroup, updateGroup, setAttendance, moveMember, toggleUnavailable } from "@/lib/actions";
 
 const first = (n) => String(n).split(" ")[0];
@@ -9,7 +9,7 @@ const STATUS = { prevu: "Prévu", realise: "Réalisé", annule: "Annulé" };
 function invite(group, tl, members, month) {
   const names = group.members.map((id) => first(members.find((m) => m.id === id)?.name || ""));
   const list = names.length > 1 ? names.slice(0, -1).join(", ") + " et " + names[names.length - 1] : names[0] || "";
-  const when = group.date ? " le " + new Date(group.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : " ce mois-ci";
+  const when = group.date ? " le " + new Date(group.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + (group.time ? " à " + hourLabel(group.time) : "") : " ce mois-ci";
   const where = group.place ? " (" + group.place + ")" : "";
   return `Salut ${list} !\n\nVotre Meet and Go de ${monthLabel(month).toLowerCase()} est animé par ${first(tl.name)}.\nRendez-vous${when}${where}, pour un moment simple entre membres du club, hors réunion.\nAu programme : se découvrir, échanger sur vos activités et repartir avec des idées de recommandations.\n\nMerci de confirmer ta présence à ${first(tl.name)}. À très vite !`;
 }
@@ -126,6 +126,9 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
                     <input type="hidden" name="back" value={back} />
                     <div className="row2">
                       <label className="field" htmlFor={"d" + g.id}><span>Date</span><input id={"d" + g.id} type="date" name="date" defaultValue={g.date} /></label>
+                      <label className="field" htmlFor={"h" + g.id}><span>Heure</span><input id={"h" + g.id} type="time" name="time" defaultValue={g.time} /></label>
+                    </div>
+                    <div className="row2" style={{ gridTemplateColumns: "1fr" }}>
                       <label className="field" htmlFor={"p" + g.id}><span>Lieu</span><input id={"p" + g.id} name="place" defaultValue={g.place} placeholder="Café, adresse…" /></label>
                     </div>
                     <label className="field" htmlFor={"s" + g.id}><span>Statut</span>
@@ -135,7 +138,7 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
                 ) : (
                   <div className="sub">
                     <span className={"pill " + (g.status === "realise" ? "done" : g.status === "annule" ? "cancel" : "")}>{STATUS[g.status]}</span>
-                    {g.date ? " · " + new Date(g.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : ""}{g.place ? " · " + g.place : ""}
+                    {g.date ? " · " + new Date(g.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) + (g.time ? " à " + hourLabel(g.time) : "") : ""}{g.place ? " · " + g.place : ""}
                   </div>
                 )}
 

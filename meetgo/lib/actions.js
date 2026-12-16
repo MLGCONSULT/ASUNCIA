@@ -100,11 +100,11 @@ export async function generateMonth(clubId, fd) {
   const md = data.months[month] || { groups: [], unavailable: [] };
   const r = generateAll(data.months, data.members, data.club.per_group, month, md.unavailable);
   await tx(async (t) => {
-    const old = (await t("SELECT tl_member_id, date, place FROM groups WHERE club_id=$1 AND month=$2", [clubId, month])).rows;
+    const old = (await t("SELECT tl_member_id, date, time, place FROM groups WHERE club_id=$1 AND month=$2", [clubId, month])).rows;
     await t("DELETE FROM groups WHERE club_id=$1 AND month=$2", [clubId, month]);
     for (const g of r.groups) {
       const prev = old.find((o) => o.tl_member_id === g.tl);
-      const gid = (await t("INSERT INTO groups(club_id, month, tl_member_id, date, place) VALUES($1,$2,$3,$4,$5) RETURNING id", [clubId, month, g.tl, prev?.date || "", prev?.place || ""])).rows[0].id;
+      const gid = (await t("INSERT INTO groups(club_id, month, tl_member_id, date, time, place) VALUES($1,$2,$3,$4,$5,$6) RETURNING id", [clubId, month, g.tl, prev?.date || "", prev?.time || "", prev?.place || ""])).rows[0].id;
       for (const mid of g.members) await t("INSERT INTO group_members(group_id, member_id) VALUES($1,$2)", [gid, mid]);
     }
   });
@@ -125,11 +125,11 @@ export async function generatePeriod(clubId, fd) {
     if (md.groups.some((g) => g.status === "realise")) { skipped++; continue; }
     const r = generateAll(months, data.members, data.club.per_group, month, md.unavailable);
     await tx(async (t) => {
-      const old = (await t("SELECT tl_member_id, date, place FROM groups WHERE club_id=$1 AND month=$2", [clubId, month])).rows;
+      const old = (await t("SELECT tl_member_id, date, time, place FROM groups WHERE club_id=$1 AND month=$2", [clubId, month])).rows;
       await t("DELETE FROM groups WHERE club_id=$1 AND month=$2", [clubId, month]);
       for (const g of r.groups) {
         const prev = old.find((o) => o.tl_member_id === g.tl);
-        const gid = (await t("INSERT INTO groups(club_id, month, tl_member_id, date, place) VALUES($1,$2,$3,$4,$5) RETURNING id", [clubId, month, g.tl, prev?.date || "", prev?.place || ""])).rows[0].id;
+        const gid = (await t("INSERT INTO groups(club_id, month, tl_member_id, date, time, place) VALUES($1,$2,$3,$4,$5,$6) RETURNING id", [clubId, month, g.tl, prev?.date || "", prev?.time || "", prev?.place || ""])).rows[0].id;
         for (const mid of g.members) await t("INSERT INTO group_members(group_id, member_id) VALUES($1,$2)", [gid, mid]);
       }
     });
@@ -172,7 +172,8 @@ export async function updateGroup(clubId, groupId, fd) {
   await assertAccess(clubId, "write"); await groupOf(clubId, groupId);
   const status = str(fd.get("status")); if (!["prevu", "realise", "annule"].includes(status)) throw new Error("Statut invalide");
   const date = str(fd.get("date")); if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(fd, "Date invalide");
-  await q("UPDATE groups SET date=$1, place=$2, status=$3 WHERE id=$4", [date, str(fd.get("place")).slice(0, 200), status, groupId]);
+  const time = str(fd.get("time")); if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return fail(fd, "Heure invalide");
+  await q("UPDATE groups SET date=$1, time=$2, place=$3, status=$4 WHERE id=$5", [date, time, str(fd.get("place")).slice(0, 200), status, groupId]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
 }
 export async function setAttendance(clubId, groupId, memberId, fd) {

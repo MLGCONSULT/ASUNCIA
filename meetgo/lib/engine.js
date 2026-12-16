@@ -156,3 +156,6 @@ export function simulateMonthsToFull(months, members, perGroup, startKey) {
   }
   return null;
 }
+
+// "19:30" -> "19h30"
+export function hourLabel(t) { return t ? t.replace(":", "h") : ""; }

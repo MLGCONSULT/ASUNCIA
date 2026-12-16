@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { requireUser, canAccessClub } from "@/lib/auth";
 import { loadClub } from "@/lib/data";
-import { monthLabel, shiftMonth, nextMonthKey } from "@/lib/engine";
+import { monthLabel, shiftMonth, nextMonthKey, hourLabel } from "@/lib/engine";
 import Header from "@/components/Header";
 import PrintButton from "@/components/PrintButton";
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ export default async function FichePage({ params, searchParams }) {
                 <strong>{monthLabel(mk)}</strong>
                 {g && g.status !== "annule" ? (
                   <>
-                    <div className="sub">{g.date ? fmt(g.date) : "Date à fixer"}{g.place ? " · " + g.place : ""}</div>
+                    <div className="sub">{g.date ? fmt(g.date) + (g.time ? " à " + hourLabel(g.time) : "") : "Date à fixer"}{g.place ? " · " + g.place : ""}</div>
                     <ul className="list">
                       {g.members.map((mid) => { const m = byId(mid); return m ? <li key={mid}><span><span className="nm">{m.name}</span><small>{m.job}</small></span></li> : null; })}
                     </ul>
