@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { inviteUser, revokeUser } from "@/lib/actions";
+import { inviteUser, revokeUser, resetUser } from "@/lib/actions";
 import { q } from "@/lib/db";
 const ROLE = { admin: "Animateur", tl: "Team leader", super: "Super administrateur" };
 export default async function AccessTab({ user, data, back }) {
@@ -21,6 +21,11 @@ export default async function AccessTab({ user, data, back }) {
                 <span className="pill tl">{ROLE[u.role]}</span>
               </div>
               {u.invite_token ? (<div><span className="pill cancel">Invitation en attente</span><div className="linkbox">{origin}/invite/{u.invite_token}</div></div>) : <div><span className="pill done">Actif</span></div>}
+              {(u.role === "tl" || user.role === "super") ? (
+                <details className="inline"><summary className="btn small">Mot de passe perdu</summary>
+                  <form action={resetUser.bind(null, club.id, u.id)}><input type="hidden" name="back" value={back} />
+                    <p className="hint" style={{ margin: "6px 0" }}>L'ancien mot de passe sera supprimé et un nouveau lien sera généré.</p>
+                    <button className="btn small" type="submit">Générer un nouveau lien</button></form></details>) : null}
               {(u.role === "tl" || user.role === "super") ? (
                 <details className="inline"><summary className="btn small danger">Retirer l'accès</summary>
                   <form action={revokeUser.bind(null, club.id, u.id)}><input type="hidden" name="back" value={back} />

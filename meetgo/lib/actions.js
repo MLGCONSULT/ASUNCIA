@@ -235,6 +235,15 @@ export async function inviteTlFromMember(clubId, memberId, fd) {
   await q("INSERT INTO users(email, name, role, club_id, member_id, invite_token) VALUES($1,$2,'tl',$3,$4,$5)", [email, m.name, clubId, memberId, crypto.randomBytes(24).toString("hex")]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd, "ok=" + encodeURIComponent("Invitation créée : lien dans l'onglet Accès")));
 }
+// Mot de passe perdu : l'ancien est supprimé et un nouveau lien d'invitation est généré.
+export async function resetUser(clubId, userId, fd) {
+  const me = await assertAccess(clubId, "write");
+  const t = (await q("SELECT role FROM users WHERE id=$1 AND club_id=$2", [userId, clubId])).rows[0];
+  if (!t || t.role === "super") throw new Error("Utilisateur introuvable");
+  if (t.role === "admin" && me.role !== "super") throw new Error("Accès refusé");
+  await q("UPDATE users SET password_hash=NULL, invite_token=$1 WHERE id=$2", [crypto.randomBytes(24).toString("hex"), userId]);
+  revalidatePath("/clubs/" + clubId); redirect(back(fd, "ok=" + encodeURIComponent("Nouveau lien généré : copie-le ci-dessous et envoie-le")));
+}
 export async function revokeUser(clubId, userId, fd) {
   const me = await assertAccess(clubId, "write");
   const t = (await q("SELECT role FROM users WHERE id=$1 AND club_id=$2", [userId, clubId])).rows[0];
