@@ -149,9 +149,9 @@ export async function updateGroup(clubId, groupId, fd) {
 export async function setAttendance(clubId, groupId, memberId, fd) {
   await assertAccess(clubId, "write"); await groupOf(clubId, groupId);
   const v = str(fd.get("value"));
-  if (!["prevu", "present", "absent", "excuse"].includes(v)) throw new Error("Valeur invalide");
-  // absent et excusé ne comptent pas comme une rencontre (colonne absent lue par le moteur)
-  await q("UPDATE group_members SET attendance=$1, absent=$2 WHERE group_id=$3 AND member_id=$4", [v, v === "absent" || v === "excuse", groupId, memberId]);
+  if (!["prevu", "present", "absent"].includes(v)) throw new Error("Valeur invalide");
+  // absent ne compte pas comme une rencontre (colonne absent lue par le moteur)
+  await q("UPDATE group_members SET attendance=$1, absent=$2 WHERE group_id=$3 AND member_id=$4", [v, v === "absent", groupId, memberId]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
 }
 export async function moveMember(clubId, memberId, fd) {

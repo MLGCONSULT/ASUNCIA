@@ -131,7 +131,7 @@ details.inline[open]>summary{margin-bottom:8px}
 }
 
 .rowtools{display:flex;flex-direction:column;gap:8px;align-items:stretch;margin-top:8px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .seg form{display:contents}
 .segbtn{min-height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:500;cursor:pointer}
 .segbtn.on.present{background:#0f1936;border-color:#0f1936;color:#f7f4ee}

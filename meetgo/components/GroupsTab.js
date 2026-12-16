@@ -3,7 +3,7 @@ import { monthLabel, shiftMonth } from "@/lib/engine";
 import { generateMonth, regenerateGroup, updateGroup, setAttendance, moveMember, toggleUnavailable } from "@/lib/actions";
 
 const first = (n) => String(n).split(" ")[0];
-const ATT = { present: "Présent", absent: "Absent", excuse: "Excusé" };
+const ATT = { present: "Présent", absent: "Absent" };
 const STATUS = { prevu: "Prévu", realise: "Réalisé", annule: "Annulé" };
 
 function invite(group, tl, members, month) {
@@ -86,7 +86,7 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
                 </div>
                 <ul className="list">
                   {g.members.map((id) => { const m = byId(id); if (!m) return null; const att = g.attendance?.[id] || "prevu"; const prev = md.groups[gi - 1], next = md.groups[gi + 1]; return (
-                    <li key={id} className={att === "absent" || att === "excuse" ? "absent" : ""}>
+                    <li key={id} className={att === "absent" ? "absent" : ""}>
                       <span><span className="nm">{m.name}</span><small>{m.job}</small></span>
                       {canEdit ? (
                         <span className="rowtools">
