@@ -5,6 +5,6 @@ export const dynamic = "force-dynamic";
 export async function GET(request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "Accès refusé" }, { status: 401 });
-  const results = await syncAll();
-  return NextResponse.json({ ok: true, results });
+  const result = await syncAll();
+  return NextResponse.json({ ok: true, ...result });
 }

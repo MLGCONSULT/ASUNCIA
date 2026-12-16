@@ -38,6 +38,7 @@ ALTER TABLE clubs ADD COLUMN IF NOT EXISTS last_sync_note text;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS crm_id uuid;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS crm_status text;
 CREATE UNIQUE INDEX IF NOT EXISTS members_club_crm ON members(club_id, crm_id) WHERE crm_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS app_state (key text PRIMARY KEY, value text NOT NULL);
 `;
 
 

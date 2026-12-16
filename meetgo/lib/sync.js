@@ -82,12 +82,53 @@ export async function syncClub(clubId) {
   return res;
 }
 
+const CLUB_NAMES = {
+  draguignan: "Draguignan", frejus: "Fréjus", hyeres: "Hyères", "la-farlede": "La Farlède", "la-garde": "La Garde",
+  "la-seyne-sur-mer": "La Seyne-sur-Mer", "saint-tropez": "Golfe de Saint-Tropez", "six-fours": "Six-Fours",
+  "toulon-centre": "Toulon Centre", vidauban: "Vidauban",
+};
+
+// Crée dans Koos & Go les clubs du CRM qui n'existent pas encore (au moins un membre non résilié).
+export async function ensureClubs() {
+  const crm = (await crmPool().query("SELECT club_code, club_label FROM public.koos_go_members_v WHERE status NOT IN ('resilie','archive') GROUP BY 1,2")).rows;
+  const clubs = (await q("SELECT id, name, crm_club_code FROM clubs")).rows;
+  const created = [];
+  for (const c of crm) {
+    if (clubs.some((x) => x.crm_club_code === c.club_code)) continue;
+    const display = CLUB_NAMES[c.club_code] || tidy(c.club_label);
+    const name = "KOOS " + display;
+    const twin = clubs.find((x) => !x.crm_club_code && norm(x.name) === norm(name)); // club saisi à la main
+    if (twin) { await q("UPDATE clubs SET crm_club_code=$1 WHERE id=$2", [c.club_code, twin.id]); twin.crm_club_code = c.club_code; continue; }
+    const r = await q("INSERT INTO clubs(name, crm_club_code) VALUES($1,$2) RETURNING id", [name, c.club_code]);
+    clubs.push({ id: r.rows[0].id, name, crm_club_code: c.club_code });
+    created.push(name);
+  }
+  return created;
+}
+
 export async function syncAll() {
-  const clubs = (await q("SELECT id, name FROM clubs WHERE crm_club_code IS NOT NULL ORDER BY id")).rows;
   const out = [];
+  let created = [];
+  try { created = await ensureClubs(); } catch (e) { out.push({ error: e.message }); }
+  const clubs = (await q("SELECT id, name FROM clubs WHERE crm_club_code IS NOT NULL ORDER BY id")).rows;
   for (const c of clubs) {
     try { out.push({ club: c.name, ...(await syncClub(c.id)) }); }
     catch (e) { out.push({ club: c.name, error: e.message }); }
   }
-  return out;
+  await q("INSERT INTO app_state(key, value) VALUES('last_sync', $1) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value", [String(Date.now())]);
+  return { created, clubs: out };
+}
+
+// Synchro à l'ouverture de l'appli : si la dernière date de plus de 10 minutes, on la relance.
+// Un changement fait dans le CRM apparaît donc dès que quelqu'un ouvre Koos & Go, sans attendre la nuit.
+export async function maybeSync(maxAgeMs = 10 * 60 * 1000) {
+  if (!process.env.CRM_DATABASE_URL) return null;
+  const now = Date.now();
+  // Réserve le créneau d'abord : une seule ouverture déclenche la synchro, les autres passent leur chemin.
+  const r = await q(
+    `INSERT INTO app_state(key, value) VALUES('last_sync', $1)
+     ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value WHERE app_state.value::bigint < $2 RETURNING value`,
+    [String(now), now - maxAgeMs]);
+  if (!r.rows[0]) return null;
+  try { return await syncAll(); } catch { return null; }
 }

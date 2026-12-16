@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser, canAccessClub, canWrite } from "@/lib/auth";
 import { loadClub } from "@/lib/data";
 import { nextMonthKey } from "@/lib/engine";
-import { listCrmClubs } from "@/lib/sync";
+import { listCrmClubs, maybeSync } from "@/lib/sync";
 import Header from "@/components/Header";
 import GroupsTab from "@/components/GroupsTab";
 import MembersTab from "@/components/MembersTab";
@@ -16,6 +16,7 @@ export default async function ClubPage({ params, searchParams }) {
   const user = await requireUser();
   const id = Number(params.id);
   if (!Number.isInteger(id) || !canAccessClub(user, id)) redirect("/");
+  await maybeSync();
   const data = await loadClub(id);
   if (!data) notFound();
   const edit = canWrite(user, id);

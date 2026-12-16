@@ -48,16 +48,16 @@ function rank(months, cand, counts, monthKey) {
   });
 }
 
-// Tirage complet du mois : tous les team leaders.
+// Tirage complet du mois : tous les team leaders, tous les membres disponibles sont placés.
 export function generateAll(months, members, perGroup, monthKey, unavailable = []) {
   const tls = members.filter((m) => m.active && m.tl);
   const cand = members.filter((m) => m.active && !m.tl && !unavailable.includes(m.id));
   if (!tls.length) return { groups: [], pool: cand.map((m) => m.id) };
   const counts = pairCounts(months, "plan", monthKey);
   const ranked = rank(months, cand, counts, monthKey);
-  const cap = tls.length * perGroup;
-  const chosen = shuffle(ranked.slice(0, cap).map((m) => m.id));
-  const pool = ranked.slice(cap).map((m) => m.id);
+  // Tous les membres disponibles sont tirés : les groupes sont équilibrés, certains comptent un membre de plus.
+  const chosen = shuffle(ranked.map((m) => m.id));
+  const pool = [];
   const n = tls.length;
   const groups = tls.map((t) => ({ tl: t.id, members: [] }));
   chosen.forEach((id, i) => groups[i % n].members.push(id));
@@ -92,6 +92,9 @@ export function generateForTL(months, members, perGroup, monthKey, tlId) {
   const taken = new Set();
   md.groups.forEach((g) => { if (g.tl !== tlId) g.members.forEach((id) => taken.add(id)); });
   const cand = members.filter((m) => m.active && !m.tl && !taken.has(m.id) && !(md.unavailable || []).includes(m.id));
+  // Ce team leader prend sa part équitable des membres encore libres ; le dernier à tirer prend tous ceux qui restent.
+  const pending = members.filter((m) => m.active && m.tl && m.id !== tlId && !md.groups.some((g) => g.tl === m.id)).length;
+  const share = Math.ceil(cand.length / (pending + 1));
   const counts = pairCounts(months, "plan", monthKey);
   const ranked = rank(months, cand, counts, monthKey);
   const fresh = ranked.filter((m) => !own.includes(m.id));
@@ -99,8 +102,8 @@ export function generateForTL(months, members, perGroup, monthKey, tlId) {
   const order = fresh.concat(old);
   const chosen = [];
   const remaining = order.slice();
-  while (chosen.length < perGroup && remaining.length) {
-    const window = remaining.slice(0, Math.min(remaining.length, perGroup + 3));
+  while (chosen.length < share && remaining.length) {
+    const window = remaining.slice(0, Math.min(remaining.length, share + 3));
     let bestI = 0, bestC = Infinity;
     window.forEach((m, i) => {
       let c = 0;

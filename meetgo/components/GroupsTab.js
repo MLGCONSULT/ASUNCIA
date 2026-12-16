@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { monthLabel, shiftMonth } from "@/lib/engine";
-import { generateMonth, regenerateGroup, updateGroup, toggleAbsent, moveMember, toggleUnavailable, setPerGroup } from "@/lib/actions";
+import { generateMonth, regenerateGroup, updateGroup, toggleAbsent, moveMember, toggleUnavailable } from "@/lib/actions";
 
 const first = (n) => String(n).split(" ")[0];
 const STATUS = { prevu: "Prévu", realise: "Réalisé", annule: "Annulé" };
@@ -40,13 +40,6 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
             <input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
             <button className="btn primary" type="submit">{md.groups.length ? "Régénérer tous les groupes" : "Générer les groupes"}</button>
           </form>
-          <form action={setPerGroup.bind(null, club.id)} className="settings">
-            <input type="hidden" name="back" value={back} />
-            <label className="field" htmlFor="per_group"><span>Membres par team leader</span>
-              <select id="per_group" name="per_group" defaultValue={club.per_group}>{[3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-            </label>
-            <button className="btn" type="submit">Appliquer</button>
-          </form>
         </div>
       ) : null}
 
@@ -57,7 +50,7 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
             <input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
             <button className="btn primary" type="submit">Tirer mon groupe</button>
           </form>
-          <p className="hint" style={{ margin: 0 }}>Le tirage prend parmi les membres pas encore placés ce mois-ci, en évitant les rencontres déjà faites.</p>
+          <p className="hint" style={{ margin: 0 }}>Le tirage répartit les membres pas encore placés ce mois-ci, en évitant les rencontres déjà faites.</p>
         </div>
       ) : null}
 
@@ -144,7 +137,7 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
 
       {canEdit && md.groups.length ? (
         <div className="pool">
-          <h3>Pas convoqués ce mois-ci ({pool.length})</h3>
+          <h3>Pas encore placés ({pool.length})</h3>
           {pool.length ? (
             <ul className="list">
               {pool.map((m) => (
@@ -154,7 +147,7 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
                     <button className="btn small" type="submit">Placer</button></form></li>
               ))}
             </ul>
-          ) : <p className="hint" style={{ margin: 0 }}>Tout le monde est convoqué ce mois-ci.</p>}
+          ) : <p className="hint" style={{ margin: 0 }}>Tous les membres sont dans un groupe.</p>}
         </div>
       ) : null}
     </>
