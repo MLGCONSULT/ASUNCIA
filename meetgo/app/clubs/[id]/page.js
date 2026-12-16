@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser, canAccessClub, canWrite } from "@/lib/auth";
 import { loadClub } from "@/lib/data";
 import { nextMonthKey } from "@/lib/engine";
+import { listCrmClubs } from "@/lib/sync";
 import Header from "@/components/Header";
 import GroupsTab from "@/components/GroupsTab";
 import MembersTab from "@/components/MembersTab";
@@ -23,14 +24,17 @@ export default async function ClubPage({ params, searchParams }) {
   const tab = tabs.some((t) => t[0] === searchParams.tab) ? searchParams.tab : "groupes";
   const keys = Object.keys(data.months).sort();
   const month = /^\d{4}-\d{2}$/.test(searchParams.m || "") ? searchParams.m : keys.length ? keys[keys.length - 1] : nextMonthKey();
+  let crmClubs = [];
+  if (tab === "membres" && user.role === "super") { try { crmClubs = await listCrmClubs(); } catch { crmClubs = []; } }
   const back = `/clubs/${id}?tab=${tab}` + (tab === "groupes" ? `&m=${month}` : "");
   return (
     <main className="wrap has-nav">
       <Header user={user} title={data.club.name} subtitle="Groupes de rencontre mensuels" />
       {user.role === "super" ? <p className="sub" style={{ margin: "0 0 8px" }}><Link href="/">← Tous les clubs</Link></p> : null}
       {searchParams.err ? <div className="alert" role="alert">{searchParams.err}</div> : null}
+      {searchParams.ok ? <div className="alert" role="status">{searchParams.ok}</div> : null}
       {tab === "groupes" ? <GroupsTab user={user} data={data} month={month} canEdit={edit} back={back} /> : null}
-      {tab === "membres" ? <MembersTab data={data} canEdit={edit} back={back} /> : null}
+      {tab === "membres" ? <MembersTab data={data} canEdit={edit} back={back} isSuper={user.role === "super"} crmClubs={crmClubs} /> : null}
       {tab === "couverture" ? <CoverageTab data={data} /> : null}
       {tab === "acces" && edit ? <AccessTab user={user} data={data} back={back} /> : null}
       <BottomNav tabs={tabs} current={tab} hrefFor={(k) => `/clubs/${id}?tab=${k}` + (k === "groupes" ? `&m=${month}` : "")} />

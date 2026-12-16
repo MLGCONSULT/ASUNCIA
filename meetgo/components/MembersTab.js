@@ -1,9 +1,36 @@
-import { addMember, bulkAddMembers, setMemberFlag, removeMember } from "@/lib/actions";
-export default function MembersTab({ data, canEdit, back }) {
+import { addMember, bulkAddMembers, setMemberFlag, removeMember, syncClubNow, linkCrmClub } from "@/lib/actions";
+export default function MembersTab({ data, canEdit, back, isSuper, crmClubs }) {
   const { club, members } = data;
   const tlCount = members.filter((m) => m.active && m.tl).length;
   return (
     <>
+      {club.crm_club_code || isSuper ? (
+        <div className="card gap" style={{ marginBottom: 14 }}>
+          <div><strong>Synchronisation avec le CRM</strong></div>
+          {club.crm_club_code ? (
+            <>
+              <div className="sub">Club CRM : {club.crm_club_code.toUpperCase()} · {club.last_sync_at ? "dernière synchro le " + new Date(club.last_sync_at).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" }) : "pas encore synchronisé"}</div>
+              {club.last_sync_note ? <div className="sub">{club.last_sync_note}</div> : null}
+              <div className="sub">Automatique chaque nuit. Les team leaders, les groupes et les statuts ne sont jamais modifiés.</div>
+              {canEdit ? (
+                <form action={syncClubNow.bind(null, club.id)}><input type="hidden" name="back" value={back} />
+                  <button className="btn" type="submit">Synchroniser maintenant</button></form>
+              ) : null}
+            </>
+          ) : <div className="sub">Ce club n'est pas encore lié à un club du CRM.</div>}
+          {isSuper ? (
+            <form action={linkCrmClub.bind(null, club.id)} className="settings">
+              <input type="hidden" name="back" value={back} />
+              <label className="field" htmlFor="crm_club_code"><span>Club du CRM</span>
+                <select id="crm_club_code" name="crm_club_code" defaultValue={club.crm_club_code || ""}>
+                  <option value="">Aucun (pas de synchronisation)</option>
+                  {(crmClubs || []).map((c) => <option key={c.club_code} value={c.club_code}>{c.club_label} ({c.n})</option>)}
+                </select></label>
+              <button className="btn" type="submit">Lier</button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
       {canEdit ? (
         <>
           <form action={addMember.bind(null, club.id)} className="stack card">

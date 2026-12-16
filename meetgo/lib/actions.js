@@ -7,6 +7,7 @@ import { q, tx } from "./db";
 import { assertAccess, requireUser, startSession, endSession, canWrite } from "./auth";
 import { loadClub } from "./data";
 import { generateAll, generateForTL } from "./engine";
+import { syncClub } from "./sync";
 
 const num = (v) => { const n = Number(v); if (!Number.isInteger(n)) throw new Error("Valeur invalide"); return n; };
 const str = (v) => String(v ?? "").trim();
@@ -196,4 +197,23 @@ export async function revokeUser(clubId, userId, fd) {
   if (t.role === "admin" && me.role !== "super") throw new Error("Accès refusé");
   await q("DELETE FROM users WHERE id=$1", [userId]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
+}
+
+/* ---------- Synchronisation avec le CRM ---------- */
+export async function syncClubNow(clubId, fd) {
+  await assertAccess(clubId, "write");
+  let msg;
+  try { msg = "ok=" + encodeURIComponent("Synchronisé : " + (await syncClub(clubId)).note); }
+  catch (e) { msg = "err=" + encodeURIComponent(e.message); }
+  revalidatePath("/clubs/" + clubId); redirect(back(fd, msg));
+}
+export async function linkCrmClub(clubId, fd) {
+  await assertAccess(clubId, "super");
+  const code = str(fd.get("crm_club_code")) || null;
+  await q("UPDATE clubs SET crm_club_code=$1 WHERE id=$2", [code, clubId]);
+  if (!code) { revalidatePath("/clubs/" + clubId); redirect(back(fd)); }
+  let msg;
+  try { msg = "ok=" + encodeURIComponent("Club lié au CRM. " + (await syncClub(clubId)).note); }
+  catch (e) { msg = "err=" + encodeURIComponent(e.message); }
+  revalidatePath("/clubs/" + clubId); redirect(back(fd, msg));
 }

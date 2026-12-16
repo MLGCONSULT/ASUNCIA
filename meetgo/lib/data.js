@@ -1,7 +1,7 @@
 import { q } from "./db";
 
 export async function loadClub(clubId) {
-  const club = (await q("SELECT id, name, per_group FROM clubs WHERE id=$1", [clubId])).rows[0];
+  const club = (await q("SELECT id, name, per_group, crm_club_code, last_sync_at, last_sync_note FROM clubs WHERE id=$1", [clubId])).rows[0];
   if (!club) return null;
   const members = (await q("SELECT id, name, job, is_tl AS tl, active FROM members WHERE club_id=$1 ORDER BY name", [clubId])).rows;
   const groups = (await q("SELECT id, month, tl_member_id AS tl, date, place, status FROM groups WHERE club_id=$1 ORDER BY id", [clubId])).rows;

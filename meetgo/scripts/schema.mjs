@@ -21,4 +21,10 @@ CREATE TABLE IF NOT EXISTS group_members (
 CREATE TABLE IF NOT EXISTS unavailable (
   club_id int NOT NULL REFERENCES clubs(id) ON DELETE CASCADE, month text NOT NULL,
   member_id int NOT NULL REFERENCES members(id) ON DELETE CASCADE, PRIMARY KEY (club_id, month, member_id));
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS crm_club_code text;
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS last_sync_at timestamptz;
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS last_sync_note text;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS crm_id uuid;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS crm_status text;
+CREATE UNIQUE INDEX IF NOT EXISTS members_club_crm ON members(club_id, crm_id) WHERE crm_id IS NOT NULL;
 `;
