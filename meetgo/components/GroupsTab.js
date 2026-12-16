@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { monthLabel, shiftMonth } from "@/lib/engine";
-import { generateMonth, regenerateGroup, updateGroup, setAttendance, moveMember, toggleUnavailable } from "@/lib/actions";
+import { generateMonth, generatePeriod, regenerateGroup, updateGroup, setAttendance, moveMember, toggleUnavailable } from "@/lib/actions";
 
 const first = (n) => String(n).split(" ")[0];
 const ATT = { present: "Présent", absent: "Absent" };
@@ -41,8 +41,19 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
             <input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
             <button className="btn primary" type="submit">{md.groups.length ? "Régénérer tous les groupes" : "Générer les groupes"}</button>
           </form>
+          <details>
+            <summary>Générer plusieurs mois (trimestre…)</summary>
+            <form action={generatePeriod.bind(null, club.id)} className="stack" style={{ marginTop: 8 }}>
+              <input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
+              <label className="field" htmlFor="gcount"><span>À partir de {monthLabel(month).toLowerCase()}, sur</span>
+                <select id="gcount" name="count" defaultValue="3"><option value="2">2 mois</option><option value="3">3 mois (trimestre)</option><option value="6">6 mois</option><option value="12">12 mois</option></select></label>
+              <button className="btn" type="submit">Générer la période</button>
+              <p className="hint" style={{ margin: 0 }}>Chaque mois tient compte des précédents pour que les rencontres ne se répètent pas. Les mois déjà réalisés ne sont pas touchés.</p>
+            </form>
+          </details>
         </div>
       ) : null}
+      <p style={{ margin: "0 0 14px" }}><Link className="btn" href={`/clubs/${club.id}/fiche?m=${month}&n=3`}>Fiches team leader (3 mois)</Link></p>
 
       {myTl && !myGroup && tls.some((t) => t.id === myTl) ? (
         <div className="card" style={{ marginBottom: 16 }}>

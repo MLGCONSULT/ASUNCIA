@@ -6,7 +6,7 @@ import bcrypt from "bcryptjs";
 import { q, tx } from "./db";
 import { assertAccess, requireUser, startSession, endSession, canWrite } from "./auth";
 import { loadClub } from "./data";
-import { generateAll, generateForTL } from "./engine";
+import { generateAll, generateForTL, shiftMonth } from "./engine";
 import { syncClub } from "./sync";
 
 const num = (v) => { const n = Number(v); if (!Number.isInteger(n)) throw new Error("Valeur invalide"); return n; };
@@ -109,6 +109,35 @@ export async function generateMonth(clubId, fd) {
     }
   });
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
+}
+
+// Génère plusieurs mois d'affilée (ex. un trimestre) : chaque mois tient compte des précédents.
+export async function generatePeriod(clubId, fd) {
+  await assertAccess(clubId, "write");
+  const start = monthOk(str(fd.get("month")));
+  const n = Math.min(Math.max(num(fd.get("count")) || 1, 1), 12);
+  const data = await loadClub(clubId);
+  const months = data.months;
+  let done = 0, skipped = 0;
+  for (let i = 0; i < n; i++) {
+    const month = shiftMonth(start, i);
+    const md = months[month] || { groups: [], unavailable: [] };
+    if (md.groups.some((g) => g.status === "realise")) { skipped++; continue; }
+    const r = generateAll(months, data.members, data.club.per_group, month, md.unavailable);
+    await tx(async (t) => {
+      const old = (await t("SELECT tl_member_id, date, place FROM groups WHERE club_id=$1 AND month=$2", [clubId, month])).rows;
+      await t("DELETE FROM groups WHERE club_id=$1 AND month=$2", [clubId, month]);
+      for (const g of r.groups) {
+        const prev = old.find((o) => o.tl_member_id === g.tl);
+        const gid = (await t("INSERT INTO groups(club_id, month, tl_member_id, date, place) VALUES($1,$2,$3,$4,$5) RETURNING id", [clubId, month, g.tl, prev?.date || "", prev?.place || ""])).rows[0].id;
+        for (const mid of g.members) await t("INSERT INTO group_members(group_id, member_id) VALUES($1,$2)", [gid, mid]);
+      }
+    });
+    months[month] = { groups: r.groups.map((g) => ({ tl: g.tl, members: g.members.slice(), absent: [], status: "prevu" })), unavailable: md.unavailable };
+    done++;
+  }
+  revalidatePath("/clubs/" + clubId);
+  redirect(back(fd, "ok=" + encodeURIComponent(`${done} mois générés` + (skipped ? ` · ${skipped} ignoré(s) car déjà réalisés` : ""))));
 }
 
 export async function regenerateGroup(clubId, tlMemberId, fd) {
