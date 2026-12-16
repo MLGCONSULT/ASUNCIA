@@ -80,14 +80,6 @@ export async function setMemberFlag(clubId, memberId, flag, fd) {
   await q(`UPDATE members SET ${col} = NOT ${col} WHERE id=$1`, [memberId]);
   revalidatePath("/clubs/" + clubId); redirect(back(fd));
 }
-// Le super administrateur choisit lui-même qui est animateur / co-animateur (prioritaire sur le CRM).
-export async function setClubRole(clubId, memberId, fd) {
-  await assertAccess(clubId, "super"); await memberOf(clubId, memberId);
-  const v = str(fd.get("club_role"));
-  if (!["", "animateur", "co_animateur"].includes(v)) throw new Error("Rôle invalide");
-  await q("UPDATE members SET club_role=$1, club_role_manual=true WHERE id=$2", [v || null, memberId]);
-  revalidatePath("/clubs/" + clubId); redirect(back(fd));
-}
 export async function removeMember(clubId, memberId, fd) {
   await assertAccess(clubId, "write"); await memberOf(clubId, memberId);
   await q("DELETE FROM members WHERE id=$1", [memberId]);
