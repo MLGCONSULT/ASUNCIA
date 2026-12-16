@@ -22,26 +22,25 @@ export default function CoverageTab({ data }) {
         <div className="tile"><b>{sim === null ? "—" : sim}</b><span>{sim === null ? "mois estimés pour que tout le monde se soit rencontré (plus de 36, ou pas de team leader)" : "mois estimés pour que tout le monde se soit rencontré, à partir du mois suivant le dernier tirage"}</span></div>
       </div>
       <p className="hint" style={{ margin: "0 0 12px" }}>Les team leaders ne se rencontrent pas entre eux par ce dispositif : ces paires ne comptent pas. Seuls les groupes « Réalisé » comptent, sans les absents.</p>
-      <div className="tablewrap"><table>
-        <thead><tr><th>Membre</th><th className="num">Rencontrés</th><th>Progression</th><th>Pas encore rencontrés</th></tr></thead>
-        <tbody>
-          {act.map((m) => {
-            const tgt = act.filter((o) => o.id !== m.id && !(o.tl && m.tl));
-            const key = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
-            const seen = tgt.filter((o) => met[key(m.id, o.id)]);
-            const unmet = tgt.filter((o) => !met[key(m.id, o.id)]);
-            const p = tgt.length ? Math.round((seen.length / tgt.length) * 100) : 0;
-            return (
-              <tr key={m.id}>
-                <td><strong>{m.name}</strong>{m.tl ? <> <span className="pill tl">TL</span></> : null}<div className="sub">{m.job}</div></td>
-                <td className="num">{seen.length} / {tgt.length}</td>
-                <td><div className="meter" role="img" aria-label={p + " pour cent"}><i style={{ width: p + "%" }} /></div></td>
-                <td className="sub">{unmet.length ? unmet.map((o) => o.name.split(" ")[0]).join(", ") : "Tout le monde"}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table></div>
+      <div className="rows">
+        {act.map((m) => {
+          const tgt = act.filter((o) => o.id !== m.id && !(o.tl && m.tl));
+          const key = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+          const seen = tgt.filter((o) => met[key(m.id, o.id)]);
+          const unmet = tgt.filter((o) => !met[key(m.id, o.id)]);
+          const p = tgt.length ? Math.round((seen.length / tgt.length) * 100) : 0;
+          return (
+            <div className="rowcard col" key={m.id}>
+              <div className="rc-top">
+                <div><strong>{m.name}</strong>{m.tl ? <> <span className="pill tl">TL</span></> : null}<div className="sub">{m.job}</div></div>
+                <div className="bignum">{seen.length}<small> / {tgt.length}</small></div>
+              </div>
+              <div className="meter" role="img" aria-label={p + " pour cent"}><i style={{ width: p + "%" }} /></div>
+              <div className="sub">{unmet.length ? "À rencontrer : " + unmet.map((o) => o.name.split(" ")[0]).join(", ") : "A rencontré tout le monde"}</div>
+            </div>
+          );
+        })}
+      </div>
       {!act.length ? <p className="hint">Ajoute des membres pour voir la couverture.</p> : null}
     </>
   );

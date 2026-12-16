@@ -29,30 +29,26 @@ export default function GroupsTab({ user, data, month, canEdit, back }) {
 
   return (
     <>
-      <div className="bar">
-        <div className="field"><span>Mois</span>
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <Link className="btn small" href={base + shiftMonth(month, -1)} aria-label="Mois précédent">←</Link>
-            <strong style={{ minWidth: 130, textAlign: "center" }}>{monthLabel(month)}</strong>
-            <Link className="btn small" href={base + shiftMonth(month, 1)} aria-label="Mois suivant">→</Link>
-          </div>
-        </div>
-        {canEdit ? (
-          <>
-            <form action={setPerGroup.bind(null, club.id)} className="bar" style={{ margin: 0 }}>
-              <input type="hidden" name="back" value={back} />
-              <label className="field" htmlFor="per_group"><span>Membres par team leader</span>
-                <select id="per_group" name="per_group" defaultValue={club.per_group}>{[3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
-              </label>
-              <button className="btn small" type="submit">Appliquer</button>
-            </form>
-            <form action={gen}>
-              <input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
-              <button className="btn primary" type="submit">{md.groups.length ? "Régénérer tous les groupes" : "Générer les groupes"}</button>
-            </form>
-          </>
-        ) : null}
+      <div className="monthnav gap" style={{ marginBottom: 14 }}>
+        <Link href={base + shiftMonth(month, -1)} aria-label="Mois précédent">←</Link>
+        <strong>{monthLabel(month)}</strong>
+        <Link href={base + shiftMonth(month, 1)} aria-label="Mois suivant">→</Link>
       </div>
+      {canEdit ? (
+        <div className="stack gap">
+          <form action={gen}>
+            <input type="hidden" name="back" value={back} /><input type="hidden" name="month" value={month} />
+            <button className="btn primary" type="submit">{md.groups.length ? "Régénérer tous les groupes" : "Générer les groupes"}</button>
+          </form>
+          <form action={setPerGroup.bind(null, club.id)} className="settings">
+            <input type="hidden" name="back" value={back} />
+            <label className="field" htmlFor="per_group"><span>Membres par team leader</span>
+              <select id="per_group" name="per_group" defaultValue={club.per_group}>{[3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+            </label>
+            <button className="btn" type="submit">Appliquer</button>
+          </form>
+        </div>
+      ) : null}
 
       {myTl && !myGroup && tls.some((t) => t.id === myTl) ? (
         <div className="card" style={{ marginBottom: 16 }}>

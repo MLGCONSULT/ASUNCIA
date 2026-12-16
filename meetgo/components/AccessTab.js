@@ -11,29 +11,28 @@ export default async function AccessTab({ user, data, back }) {
   const freeTl = members.filter((m) => m.tl && m.active && !linked.has(m.id));
   return (
     <>
-      <div className="tablewrap"><table>
-        <thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th></th></tr></thead>
-        <tbody>
-          {users.map((u) => {
-            const mem = members.find((m) => m.id === u.member_id);
-            return (
-              <tr key={u.id}>
-                <td><strong>{u.name || u.email}</strong><div className="sub">{u.email}{mem ? " · " + mem.name : ""}</div></td>
-                <td>{ROLE[u.role]}</td>
-                <td>{u.invite_token ? (<><span className="pill cancel">Invitation en attente</span><div className="linkbox">{origin}/invite/{u.invite_token}</div></>) : <span className="pill done">Actif</span>}</td>
-                <td>{(u.role === "tl" || user.role === "super") ? (
-                  <details style={{ margin: 0 }}><summary className="btn small danger">Retirer</summary>
-                    <form action={revokeUser.bind(null, club.id, u.id)} style={{ marginTop: 6 }}><input type="hidden" name="back" value={back} />
-                      <button className="btn small danger" type="submit">Confirmer</button></form></details>) : null}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table></div>
+      <div className="rows">
+        {users.map((u) => {
+          const mem = members.find((m) => m.id === u.member_id);
+          return (
+            <div className="rowcard col" key={u.id}>
+              <div className="rc-top">
+                <div><strong>{u.name || u.email}</strong><div className="sub">{u.email}{mem ? " · " + mem.name : ""}</div></div>
+                <span className="pill tl">{ROLE[u.role]}</span>
+              </div>
+              {u.invite_token ? (<div><span className="pill cancel">Invitation en attente</span><div className="linkbox">{origin}/invite/{u.invite_token}</div></div>) : <div><span className="pill done">Actif</span></div>}
+              {(u.role === "tl" || user.role === "super") ? (
+                <details className="inline"><summary className="btn small danger">Retirer l'accès</summary>
+                  <form action={revokeUser.bind(null, club.id, u.id)}><input type="hidden" name="back" value={back} />
+                    <button className="btn small danger" type="submit">Confirmer</button></form></details>) : null}
+            </div>
+          );
+        })}
+      </div>
       {!users.length ? <p className="hint">Aucun accès créé pour ce club.</p> : null}
       <section className="sec">
         <h2>Inviter quelqu'un</h2>
-        <form action={inviteUser.bind(null, club.id)} className="bar">
+        <form action={inviteUser.bind(null, club.id)} className="stack card">
           <input type="hidden" name="back" value={back} />
           <label className="field" htmlFor="iname"><span>Nom</span><input id="iname" name="name" required /></label>
           <label className="field" htmlFor="iemail"><span>Email</span><input id="iemail" name="email" type="email" required /></label>

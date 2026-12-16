@@ -1,4 +1,5 @@
 import "./globals.css";
+export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0f1936" };
 export const metadata = { title: "Koos & Go", description: "Groupes de rencontre mensuels des clubs KOOS" };
 export default function RootLayout({ children }) {
   return (
