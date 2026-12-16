@@ -1,4 +1,4 @@
-# Meet and Go KOOS
+# Koos & Go
 
 Application de composition de petits groupes de rencontre mensuels pour les clubs KOOS.
 Chaque mois, chaque team leader anime un groupe de 3 à 5 membres. Le tirage évite les rencontres déjà faites pour que tous les membres se croisent.

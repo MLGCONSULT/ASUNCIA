@@ -1,5 +1,5 @@
 import "./globals.css";
-export const metadata = { title: "Meet and Go KOOS", description: "Groupes de rencontre mensuels des clubs KOOS" };
+export const metadata = { title: "Koos & Go", description: "Groupes de rencontre mensuels des clubs KOOS" };
 export default function RootLayout({ children }) {
   return (
     <html lang="fr">

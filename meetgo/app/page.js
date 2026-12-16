@@ -9,7 +9,7 @@ export default async function Home({ searchParams }) {
   const user = await requireUser();
   if (user.role !== "super") {
     if (user.club_id) redirect("/clubs/" + user.club_id);
-    return <main className="wrap"><Header user={user} title="Meet and Go KOOS" /><div className="alert">Ton compte n'est rattaché à aucun club. Contacte ton responsable.</div></main>;
+    return <main className="wrap"><Header user={user} title="Koos & Go" /><div className="alert">Ton compte n'est rattaché à aucun club. Contacte ton responsable.</div></main>;
   }
   const clubs = (await q(`SELECT c.id, c.name,
       (SELECT count(*) FROM members m WHERE m.club_id=c.id AND m.active)::int AS members,

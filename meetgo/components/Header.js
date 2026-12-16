@@ -7,7 +7,7 @@ export default function Header({ user, title, subtitle }) {
       <div className="brand">
         <Link href="/" aria-label="Accueil"><img src="/koos-logo.webp" alt="KOOS" /></Link>
         <div>
-          <div className="eyebrow">Meet &amp; Go</div>
+          <div className="eyebrow">Koos &amp; Go</div>
           <h1>{title}</h1>
           {subtitle ? <p className="sub" style={{ margin: "2px 0 0" }}>{subtitle}</p> : null}
         </div>
